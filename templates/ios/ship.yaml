@@ -1,4 +1,4 @@
-# banzi · 项目配置（一个 App 一份，放到 App 仓库根目录）。不同项目各自隔离、绝不混。
+# ship · 项目配置（一个 App 一份，放到 App 仓库根目录）。不同项目各自隔离、绝不混。
 app:
   name: "示例 App"
   identifier: "com.example.app"      # bundle id

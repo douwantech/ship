@@ -1,6 +1,6 @@
-# banzi 工具规范 · help-for-agent
+# DouwanTech CLI 工具规范 · help-for-agent
 
-banzi 的命令行工具首先是给 **AI agent** 用的。一个 agent 只通过三样东西认识一个工具：
+`ship` 等命令行工具首先是给 **AI agent** 用的。一个 agent 只通过三样东西认识一个工具：
 **`--help`、stdout、退出码**。这份规范让这三样可信、一致。
 
 设计理念借鉴 [sunfmin/agent-cli](https://github.com/sunfmin/agent-cli)，按我们的栈（Go）取其精华、
@@ -52,4 +52,4 @@ banzi 的命令行工具首先是给 **AI agent** 用的。一个 agent 只通�
 
 ## 落地
 1. 先把 **`ship`** 按这个补齐：JSON 输出契约（除透传部分）、`help all` / topic、help 完整性测试、dry-run。
-2. 以后每个 banzi 工具照此写。
+2. 以后每个 DouwanTech CLI 工具照此写。

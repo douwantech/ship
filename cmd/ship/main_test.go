@@ -1,7 +1,9 @@
 package main
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -203,5 +205,31 @@ func TestEveryAscCommandExists(t *testing.T) {
 		if out, err := exec.Command("asc", append(words(path), "--help")...).CombinedOutput(); err != nil {
 			t.Errorf("asc %s --help: %v\n%.200s", path, err, out)
 		}
+	}
+}
+
+func TestAppIDReadsShipYamlAndFallsBackToLegacy(t *testing.T) {
+	t.Setenv("ASC_APP_ID", "")
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(wd) })
+
+	dir := t.TempDir()
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "banzi.yaml"), []byte("asc_app_id: \"111\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if id, ok := appID(); !ok || id != "111" {
+		t.Fatalf("legacy fallback: got (%q, %v), want (\"111\", true)", id, ok)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "ship.yaml"), []byte("asc_app_id: \"222\"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if id, ok := appID(); !ok || id != "222" {
+		t.Fatalf("ship.yaml priority: got (%q, %v), want (\"222\", true)", id, ok)
 	}
 }

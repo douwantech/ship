@@ -1,4 +1,4 @@
-# banzi · 发版：打 v* tag 就跑。GoReleaser 编译全架构 → 签名 + 公证 macOS 二进制 → 建 GitHub Release → 更新 Homebrew tap。
+# ship · 发版：打 v* tag 就跑。GoReleaser 编译全架构 → 签名 + 公证 macOS 二进制 → 建 GitHub Release → 更新 Homebrew tap。
 # 证书和密钥放在受保护的 release 环境里（Settings → Environments → release）：只有 v* tag 的这个任务读得到，
 # 还可以给环境加「必须有人批准」。需要的 secret 见 README「发版」。
 name: 发版

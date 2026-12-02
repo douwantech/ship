@@ -1,4 +1,4 @@
-// ship -- iOS 上架命令行（banzi）。
+// ship -- iOS / macOS 上架与公证命令行（DouwanTech）。
 //
 // ship 是 asc（App Store Connect CLI, github.com/rorkai/App-Store-Connect-CLI）之上的
 // 一层固定流程 + 项目配置 + 护栏：把标准上架步骤做成几条清楚的子命令，底层调 asc
@@ -182,12 +182,29 @@ func splitAt(args []string) ([]string, []string) {
 	return args, nil
 }
 
-// appID resolves the App Store Connect app id from $ASC_APP_ID or ./banzi.yaml.
+// configFiles lists the supported project config filenames in lookup order.
+// banzi.yaml is kept as a legacy fallback so existing projects keep working.
+var configFiles = []string{"ship.yaml", "banzi.yaml"}
+
+func findConfigFile() string {
+	for _, name := range configFiles {
+		if _, err := os.Stat(name); err == nil {
+			return name
+		}
+	}
+	return ""
+}
+
+// appID resolves the App Store Connect app id from $ASC_APP_ID or ./ship.yaml (falling back to ./banzi.yaml).
 func appID() (string, bool) {
 	if v := os.Getenv("ASC_APP_ID"); v != "" {
 		return v, true
 	}
-	b, err := os.ReadFile("banzi.yaml")
+	cfg := findConfigFile()
+	if cfg == "" {
+		return "", false
+	}
+	b, err := os.ReadFile(cfg)
 	if err != nil {
 		return "", false
 	}
@@ -207,7 +224,7 @@ func appID() (string, bool) {
 func needApp() (string, bool) {
 	id, ok := appID()
 	if !ok {
-		jsonErr("缺 App Store Connect app id", "在 banzi.yaml 写 `asc_app_id: \"123456789\"`，或设环境变量 ASC_APP_ID")
+		jsonErr("缺 App Store Connect app id", "在 ship.yaml 写 `asc_app_id: \"123456789\"`，或设环境变量 ASC_APP_ID")
 	}
 	return id, ok
 }
@@ -216,7 +233,7 @@ func registerAll() {
 	commands = nil
 	reg(&command{
 		name: "doctor", group: "自检", one: "自检：asc / Xcode / 配置 / 鉴权齐不齐（只读，不改）",
-		help: "# ship doctor\n\n只读检查环境：asc 是否安装、`asc xcode doctor`（Xcode 工具链）、`asc account status`（ASC 鉴权和账号状态）、当前目录有没有 banzi.yaml。改不动任何东西，每项给出修法。",
+		help: "# ship doctor\n\n只读检查环境：asc 是否安装、`asc xcode doctor`（Xcode 工具链）、`asc account status`（ASC 鉴权和账号状态）、当前目录有没有 ship.yaml。改不动任何东西，每项给出修法。",
 		run: func(a []string) int {
 			rc := 0
 			if _, err := exec.LookPath("asc"); err != nil {
@@ -227,10 +244,10 @@ func registerAll() {
 				asc([]string{"xcode", "doctor"})
 				asc([]string{"account", "status"})
 			}
-			if _, err := os.Stat("banzi.yaml"); err == nil {
-				fmt.Println("✓ banzi.yaml 存在")
+			if cfg := findConfigFile(); cfg != "" {
+				fmt.Printf("✓ %s 存在\n", cfg)
 			} else {
-				fmt.Println("· 当前目录没有 banzi.yaml（在项目目录里跑，或用 templates/ios 起一份）")
+				fmt.Println("· 当前目录没有 ship.yaml（在项目目录里跑，或用 templates/ios 起一份）")
 			}
 			return rc
 		},
@@ -293,7 +310,7 @@ func registerAll() {
 	})
 	reg(&command{
 		name: "beta", group: "发布", one: "传 TestFlight，默认只上传（asc publish testflight）",
-		help: "# ship beta <ipa> [--group <组> ...]\n\n把一个 .ipa 传到 TestFlight，底层 `asc publish testflight --app <id> --ipa <ipa>`。默认带 `--upload-only`：只上传，不进任何测试组、不通知测试员、不送 Beta 审核。要分发时自己加 `--group <组名或 id>`（这时不再带 --upload-only），通知和送审还要另加 --notify、--submit --confirm。app id 来自 banzi.yaml 的 asc_app_id 或环境变量 ASC_APP_ID。鉴权（ASC API Key）走环境变量，ship 不打印。传上去的构建删不掉，只能设为过期：上传前先得到老板同意。",
+		help: "# ship beta <ipa> [--group <组> ...]\n\n把一个 .ipa 传到 TestFlight，底层 `asc publish testflight --app <id> --ipa <ipa>`。默认带 `--upload-only`：只上传，不进任何测试组、不通知测试员、不送 Beta 审核。要分发时自己加 `--group <组名或 id>`（这时不再带 --upload-only），通知和送审还要另加 --notify、--submit --confirm。app id 来自 ship.yaml 的 asc_app_id 或环境变量 ASC_APP_ID。鉴权（ASC API Key）走环境变量，ship 不打印。传上去的构建删不掉，只能设为过期：上传前先确认。",
 		run: func(a []string) int {
 			if len(a) < 1 {
 				jsonErr("用法: ship beta <ipa>", "例：ship beta build/App.ipa")
@@ -345,12 +362,12 @@ func registerAll() {
 
 func index() string {
 	var b strings.Builder
-	b.WriteString("ship —— iOS 上架命令行（banzi），asc 之上的固定流程 + 护栏\n\n")
+	b.WriteString("ship —— iOS / macOS 上架与公证命令行（DouwanTech），asc 之上的固定流程 + 护栏\n\n")
 	b.WriteString("【先读】\n")
 	b.WriteString("- ship 把标准上架步骤包成子命令，底层调 asc（App Store Connect CLI）。先 `ship doctor`。\n")
 	b.WriteString("- 密钥（ASC API Key、签名证书）只走环境变量，ship 不打印、不写日志。CI 放 GitHub Actions 加密 secret。\n")
 	b.WriteString("- 不交互、不自助：缺东西就报错并给出修复那一行；加 --dry 只打印将执行的 asc 命令。\n")
-	b.WriteString("- app id 来自项目目录的 banzi.yaml（asc_app_id）或环境变量 ASC_APP_ID。深层参数看 `asc help`。\n\n")
+	b.WriteString("- app id 来自项目目录的 ship.yaml（asc_app_id）或环境变量 ASC_APP_ID。深层参数看 `asc help`。\n\n")
 	groups := []string{"自检", "构建", "签名", "素材", "发布"}
 	for _, g := range groups {
 		first := true
@@ -368,7 +385,7 @@ func index() string {
 	b.WriteString("  ship help <命令|all>   看某条/全部手册\n")
 	b.WriteString("  ship version\n\n")
 	b.WriteString("【退出码】0 成功；2 用法错误；其它非零=失败（asc 的退出码原样透出）。\n")
-	b.WriteString("【安装】curl -fsSL https://raw.githubusercontent.com/douwantech/banzi/main/install.sh | sh\n")
+	b.WriteString("【安装】brew install --cask douwantech/tap/ship  或  curl -fsSL https://raw.githubusercontent.com/douwantech/ship/main/install.sh | sh\n")
 	return b.String()
 }
 
@@ -386,7 +403,7 @@ func manual() string {
 func topic(name string) string {
 	switch name {
 	case "config":
-		return "# 配置与密钥（topic）\n\n一个 App 一份 banzi.yaml（asc_app_id、公司/项目代号等），不同项目各自隔离、绝不混用。密钥不写进 banzi.yaml，只走环境变量，名字是 asc 认的这几个：ASC_KEY_ID、ASC_ISSUER_ID，加上私钥三选一：ASC_PRIVATE_KEY（.p8 的文本）、ASC_PRIVATE_KEY_B64（.p8 的 base64）、ASC_PRIVATE_KEY_PATH（.p8 的路径）。CI 放 GitHub Actions 加密 secret，本地用你的密钥管理工具注入到环境变量后再跑 ship。只想查不想改时设 ASC_READ_ONLY=1，asc 会拒绝一切写操作。"
+		return "# 配置与密钥（topic）\n\n一个 App 一份 ship.yaml（asc_app_id、公司/项目代号等），不同项目各自隔离、绝不混用。密钥不写进 ship.yaml，只走环境变量，名字是 asc 认的这几个：ASC_KEY_ID、ASC_ISSUER_ID，加上私钥三选一：ASC_PRIVATE_KEY（.p8 的文本）、ASC_PRIVATE_KEY_B64（.p8 的 base64）、ASC_PRIVATE_KEY_PATH（.p8 的路径）。CI 放 GitHub Actions 加密 secret，本地用你的密钥管理工具注入到环境变量后再跑 ship。只想查不想改时设 ASC_READ_ONLY=1，asc 会拒绝一切写操作。"
 	default:
 		return fmt.Sprintf(`{"error":"没有这个命令或 topic: %s","fix":"ship help 看列表"}`, name)
 	}

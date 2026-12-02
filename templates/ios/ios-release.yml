@@ -1,4 +1,4 @@
-# banzi · iOS 发布工作流（可复用模板）。放到 App 仓库的 .github/workflows/ 下。
+# ship · iOS 发布工作流（可复用模板）。放到 App 仓库的 .github/workflows/ 下。
 # 跑在 GitHub 托管的 macOS runner（按分钟计费、跑完就关）。底层走 asc（无 Ruby）。
 name: iOS 发布
 on:
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: 装 ship
-        run: curl -fsSL https://raw.githubusercontent.com/douwantech/banzi/main/install.sh | sh
+        run: curl -fsSL https://raw.githubusercontent.com/douwantech/ship/main/install.sh | sh
       - name: 装 asc
         run: curl -fsSL https://asccli.sh/install | bash
       - name: 自检

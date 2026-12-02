@@ -1,8 +1,8 @@
-# 班子 · GoReleaser：一个 tag 就编译全架构、签名公证 macOS 二进制、建 GitHub Release、并更新 Homebrew tap。
+# ship · GoReleaser：一个 tag 就编译全架构、签名公证 macOS 二进制、建 GitHub Release、并更新 Homebrew tap。
 # 用法：git tag vX.Y.Z && git push --tags → .github/workflows/release.yml 发版（也可以本地 goreleaser release）。
 version: 2
 
-project_name: banzi
+project_name: ship
 
 builds:
   - id: ship
@@ -46,7 +46,7 @@ checksum:
 release:
   github:
     owner: douwantech
-    name: banzi
+    name: ship
 
 # 把 ship 的 cask 写进 tap 仓库 douwantech/homebrew-tap → brew install douwantech/tap/ship。
 # 用 cask（不是 formula）：Homebrew 对预编译二进制走 cask。cask 装的文件带 quarantine 标记，
@@ -64,5 +64,5 @@ homebrew_casks:
         url: "git@github.com:douwantech/homebrew-tap.git"
         private_key: "{{ .Env.HOMEBREW_TAP_DEPLOY_KEY }}"
     directory: Casks
-    homepage: "https://github.com/douwantech/banzi"
-    description: "iOS 上架命令行（班子）：把 Fastlane 的 iOS 流程包成固定子命令 + 护栏"
+    homepage: "https://github.com/douwantech/ship"
+    description: "iOS and macOS release and notarization CLI built on asc with guardrails"

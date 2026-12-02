@@ -1,29 +1,33 @@
-# banzi
+# ship
 
-把 iOS 发布流程包成命令行工具。编译成 Go 静态二进制，用 Homebrew 分发；
-每个工具只干一件事、都自带 `help`、密钥只走环境变量不打印。
+DouwanTech 开源的 iOS / macOS 上架与公证命令行工具。编译成 Go 静态二进制，通过 Homebrew 或 curl 分发；
+自带完整 `help`、护栏与只读自检，密钥只走环境变量不打印。
 
-## 装
+## 安装
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/douwantech/banzi/main/install.sh | sh
+brew install --cask douwantech/tap/ship
 ship doctor
 ```
 
-装到 `~/.local/bin`，无需 token。装完把 `~/.local/bin` 加进 PATH。
+或使用 curl 安装到 `~/.local/bin`（无需 token，安装后把 `~/.local/bin` 加进 PATH）：
 
-> Homebrew 也可以（`brew install douwantech/tap/ship`）。cask 装的文件带 quarantine 标记，首次运行时
-> Gatekeeper 要联网向苹果核对公证记录（命令行二进制没法把公证票据随文件带上）——**网络受限的机器
-> 首次运行仍可能卡住**，这种机器用上面的 curl 方式（curl 下载不带 quarantine，直接能跑）。
-> v0.2.0 及更早的版本没有签名，用 brew 装了跑不起来；之后的版本带 Developer ID 签名并经过公证。
+```sh
+curl -fsSL https://raw.githubusercontent.com/douwantech/ship/main/install.sh | sh
+ship doctor
+```
 
-## 工具
+> Homebrew cask 装的文件带 quarantine 标记，首次运行时 Gatekeeper 要联网向苹果核对公证记录
+> （命令行二进制没法把公证票据随文件带上）——**网络受限的机器首次运行仍可能卡住**，这种机器用上面的 curl 方式。
+> v0.2.0 及更早的版本没有签名；之后的版本均带 Developer ID 签名并经过公证。
 
-- **ship** —— iOS 上架。在 [`asc`](https://github.com/rorkai/App-Store-Connect-CLI)（App Store Connect CLI，Go、无 Ruby）
+## 用法
+
+- **ship** —— 在 [`asc`](https://github.com/rorkai/App-Store-Connect-CLI)（App Store Connect CLI，Go、无 Ruby）
   之上套一层固定流程 + 护栏：`ship doctor | build | bump | certs | shots | check | beta | release | notarize`。
   跑在 GitHub Actions 的 macOS runner（按分钟、跑完就关），也能本地 Mac 跑。先 `ship doctor`。
-  模板见 [`templates/ios/`](templates/ios/)（banzi.yaml + 可复用发布工作流）。设计见 [`CONVENTIONS.md`](CONVENTIONS.md)。
-  需要 asc：`curl -fsSL https://asccli.sh/install | bash`。
+  模板见 [`templates/ios/`](templates/ios/)（`ship.yaml` + 可复用发布工作流）。设计见 [`CONVENTIONS.md`](CONVENTIONS.md)。
+  需要 asc：`brew install asc` 或 `curl -fsSL https://asccli.sh/install | bash`。
 
 ## 发版
 
@@ -52,4 +56,4 @@ Developer ID 证书只有 Apple 开发者账号的持有人（Account Holder）�
 ## 约定
 
 - **不放任何密钥、账号、私有信息**：仓库公开，只放通用工具与占位配置。CI 里有密钥扫描拦截。
-- 一个 App 一份 `banzi.yaml`，不同项目的 Apple team、bundle id、密钥各自隔离、互不混用。
+- 一个 App 一份 `ship.yaml`，不同项目的 Apple team、bundle id、密钥各自隔离、互不混用。
