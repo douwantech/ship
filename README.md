@@ -1,59 +1,122 @@
 # ship
 
-DouwanTech 开源的 iOS / macOS 上架与公证命令行工具。编译成 Go 静态二进制，通过 Homebrew 或 curl 分发；
-自带完整 `help`、护栏与只读自检，密钥只走环境变量不打印。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-## 安装
+Opinionated, guardrail-first iOS & macOS release CLI built on top of [`asc`](https://github.com/rorkai/App-Store-Connect-CLI) (App Store Connect CLI).
+
+`ship` wraps common App Store Connect, TestFlight, Xcode build, and macOS notarization steps into predictable, non-interactive subcommands designed for both humans and AI coding agents — compiled as a single static Go binary with zero Ruby runtime dependencies.
+
+## Features
+
+- **Safe-by-default guardrails**: `ship beta` defaults to `--upload-only` (no accidental tester blasts); `ship release` attaches a build without submitting for review unless `--submit --confirm` is explicitly passed.
+- **Dry-run everything**: Pass `--dry` (or `SHIP_DRY=1`) to inspect the exact underlying `asc` commands without mutating anything.
+- **Zero-secret config**: Project metadata lives in `ship.yaml`; API keys and signing credentials are read strictly from environment variables and never printed.
+- **Self-documenting for agents**: `ship help all` prints the complete command manual; `ship doctor` runs a read-only environment check with actionable fixes.
+- **macOS notarization built in**: `ship notarize` submits `.dmg`/`.pkg` artifacts, waits for Apple's verdict, and staples the ticket only on approval.
+
+## Prerequisites
+
+`ship` delegates App Store Connect and Xcode operations to [`asc`](https://asccli.sh):
 
 ```sh
-brew install --cask douwantech/tap/ship
+brew install asc
+```
+
+## Installation
+
+### Homebrew (Recommended)
+
+```sh
+brew install douwantech/tap/ship
 ship doctor
 ```
 
-或使用 curl 安装到 `~/.local/bin`（无需 token，安装后把 `~/.local/bin` 加进 PATH）：
+### Shell Installer (macOS / Linux)
+
+Installs to `~/.local/bin/ship`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/douwantech/ship/main/install.sh | sh
 ship doctor
 ```
 
-> Homebrew cask 装的文件带 quarantine 标记，首次运行时 Gatekeeper 要联网向苹果核对公证记录
-> （命令行二进制没法把公证票据随文件带上）——**网络受限的机器首次运行仍可能卡住**，这种机器用上面的 curl 方式。
-> v0.2.0 及更早的版本没有签名；之后的版本均带 Developer ID 签名并经过公证。
-
-## 用法
-
-- **ship** —— 在 [`asc`](https://github.com/rorkai/App-Store-Connect-CLI)（App Store Connect CLI，Go、无 Ruby）
-  之上套一层固定流程 + 护栏：`ship doctor | build | bump | certs | shots | check | beta | release | notarize`。
-  跑在 GitHub Actions 的 macOS runner（按分钟、跑完就关），也能本地 Mac 跑。先 `ship doctor`。
-  模板见 [`templates/ios/`](templates/ios/)（`ship.yaml` + 可复用发布工作流）。设计见 [`CONVENTIONS.md`](CONVENTIONS.md)。
-  需要 asc：`brew install asc` 或 `curl -fsSL https://asccli.sh/install | bash`。
-
-## 发版
+### From Source (Go 1.24+)
 
 ```sh
-git tag vX.Y.Z && git push --tags
+go install github.com/douwantech/ship/cmd/ship@latest
 ```
-tag 推上去后由 [`.github/workflows/release.yml`](.github/workflows/release.yml) 接手：测试 → GoReleaser 编译全架构 →
-用 Developer ID 证书给 macOS 二进制签名并提交苹果公证 → 建 GitHub Release → 更新 tap `douwantech/homebrew-tap` 的 cask。
 
-证书和密钥不进仓库，放在仓库的 `release` 环境里（Settings → Environments → release）。建议给这个环境设
-「只允许 `v*` tag 部署」和「需要批准」，这样只有发版任务读得到，每次发版有人点头。
+## Quick Start
 
-| secret | 内容 |
+1. Add a `ship.yaml` at your app repository root (see [`templates/ios/ship.yaml`](templates/ios/ship.yaml)):
+
+```yaml
+app:
+  name: "Example App"
+  identifier: "com.example.app"
+asc_app_id: "123456789"
+```
+
+2. Export your App Store Connect API credentials:
+
+```sh
+export ASC_KEY_ID="YOUR_KEY_ID"
+export ASC_ISSUER_ID="YOUR_ISSUER_ID"
+export ASC_PRIVATE_KEY_PATH="/path/to/AuthKey_YOUR_KEY_ID.p8"
+```
+
+3. Verify your environment, bump the build number against App Store Connect, build, validate, and upload:
+
+```sh
+ship doctor
+ship bump --next
+ship build --workspace App.xcworkspace --scheme App --configuration Release
+ship check build/App.ipa
+ship beta build/App.ipa
+```
+
+## Commands
+
+| Command | Description |
 |---|---|
-| `MACOS_SIGN_P12` | Developer ID Application 证书（含私钥）导出的 .p12，base64 |
-| `MACOS_SIGN_PASSWORD` | 这个 .p12 的密码 |
-| `MACOS_NOTARY_ISSUER_ID`、`MACOS_NOTARY_KEY_ID`、`MACOS_NOTARY_KEY` | 公证用的 App Store Connect API 密钥：Issuer ID、Key ID、.p8 的 base64（Developer 角色就够） |
-| `HOMEBREW_TAP_DEPLOY_KEY` | tap 仓库的一把可写部署密钥的私钥（本仓库自带的 token 写不了别的仓库；部署密钥只能动 tap 这一个仓库） |
+| `ship doctor` | Read-only check for `asc`, Xcode toolchain, ASC auth, and `ship.yaml` |
+| `ship bump <ver> <build>` / `--next` | Update version/build number (`--next` queries ASC for next build number) |
+| `ship build --scheme <name> [-- ...]` | Run `asc xcode archive` then `asc xcode export` into `build/<scheme>.ipa` |
+| `ship certs [args...]` | Manage signing certificates and provisioning profiles (`asc signing`) |
+| `ship notarize <artifact>` | Submit a signed `.dmg`/`.pkg` for Apple notarization and staple on success |
+| `ship shots [args...]` | Generate, frame, and upload screenshots (`asc screenshots`) |
+| `ship check <ipa>` | Validate an `.ipa` with Apple before uploading |
+| `ship beta <ipa> [--group ...]` | Upload to TestFlight (`--upload-only` unless `--group` is specified) |
+| `ship release <ipa> <version>` | Attach a build to an App Store version (add `--submit --confirm` to submit) |
+| `ship help [command\|all\|config]` | Print concise index, per-command reference, or full manual |
+| `ship version` | Print CLI version |
 
-Developer ID 证书只有 Apple 开发者账号的持有人（Account Holder）能建，App Store Connect API 密钥建不了。
+## Environment Variables
 
-也可以在本机发版，证书不出那台机器：把上面几个变量设成本机文件的路径，再跑
-`GITHUB_TOKEN=… goreleaser release --clean`。没设 `MACOS_SIGN_P12` 时签名公证这步会跳过，
-只适合 `goreleaser release --snapshot --clean` 试编译；正式发版的工作流最后会核对二进制确实带签名，没带就失败。
+| Variable | Purpose |
+|---|---|
+| `ASC_KEY_ID` | App Store Connect API Key ID |
+| `ASC_ISSUER_ID` | App Store Connect Issuer ID |
+| `ASC_PRIVATE_KEY` / `ASC_PRIVATE_KEY_B64` / `ASC_PRIVATE_KEY_PATH` | `.p8` private key (raw text, base64, or file path) |
+| `ASC_APP_ID` | Overrides `asc_app_id` from `ship.yaml` |
+| `ASC_READ_ONLY=1` | Rejects all write operations in `asc` |
+| `SHIP_DRY=1` | Prints underlying `asc` commands without executing them |
 
-## 约定
+## CI Templates
 
-- **不放任何密钥、账号、私有信息**：仓库公开，只放通用工具与占位配置。CI 里有密钥扫描拦截。
-- 一个 App 一份 `ship.yaml`，不同项目的 Apple team、bundle id、密钥各自隔离、互不混用。
+Reusable GitHub Actions workflow and config templates live in [`templates/ios/`](templates/ios/).
+
+## More from DouwanTech
+
+All tools share the same Homebrew tap (`douwantech/tap`):
+
+- **[BoltDisplay](https://boltdisplay.com/)** — Turn an idle Mac into a 5K wired external display and studio peripheral (`brew install --cask douwantech/tap/boltdisplay`)
+- **[BoltClip](https://github.com/douwantech/boltclip)** — Fast offline macOS menu bar clipboard history manager with Vision OCR (`brew install --cask douwantech/tap/boltclip`)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CONVENTIONS.md](CONVENTIONS.md) for development guidelines, security rules, and release procedures.
+
+## License
+
+[MIT](LICENSE) © 2026 DouwanTech

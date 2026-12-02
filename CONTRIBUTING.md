@@ -1,9 +1,43 @@
-# 约定
+# Contributing to ship
 
-本仓库**公开**。提交前务必确认：
+## Public Repository Security Rules
 
-- **不放任何密钥/凭据**：API Key、token、密码、私钥、证书、`.env`、webhook 一律不进仓库。
-  密钥只走环境变量或 CI 的加密 secret。CI 里有 gitleaks 扫描，发现即拦。
-- **不放公司/客户信息**：真实公司名、人名、内网主机/IP、App 的真实 bundle id、账号 —— 都不写。
-  示例一律用 `example` / `com.example.app` 这类占位。
-- 工具保持**通用**：这里只放可复用的发布工具与模板，具体项目的配置放在各自（私有）的 App 仓库里。
+This repository is **public**. Before opening a pull request or pushing commits:
+
+- **Never commit credentials or secrets**: API keys, tokens, passwords, private keys, `.p12`, `.p8`, `.env`, or webhook URLs must never enter git history. CI enforces secret scanning with `gitleaks`.
+- **Never commit private company or customer data**: Use placeholders (`example`, `com.example.app`, `123456789`) in examples and templates.
+- **Keep tooling generic**: App-specific config (`ship.yaml`) and signing secrets belong in each application's own private repository / CI secrets.
+
+## Development & Tests
+
+```sh
+go test -v ./...
+```
+
+Follow the CLI design contract in [CONVENTIONS.md](CONVENTIONS.md).
+
+## Maintainer Release Process
+
+Pushing a semantic version tag (`vX.Y.Z`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+```sh
+git tag v0.3.0
+git push origin v0.3.0
+```
+
+The release workflow runs in the protected `release` GitHub Environment and:
+
+1. Runs `go test ./...`.
+2. Builds static binaries for macOS and Linux (`amd64` and `arm64`) via GoReleaser, signs and notarizes the macOS binaries with the Developer ID certificate, and publishes the GitHub Release with `checksums.txt`.
+3. Updates `Formula/ship.rb` in [`douwantech/homebrew-tap`](https://github.com/douwantech/homebrew-tap) using a scoped deploy key.
+
+Required `release` environment secrets:
+
+| Secret | Description |
+|---|---|
+| `MACOS_SIGN_P12` | Base64-encoded Developer ID Application `.p12` certificate |
+| `MACOS_SIGN_PASSWORD` | Password for the `.p12` file |
+| `MACOS_NOTARY_ISSUER_ID` | App Store Connect Issuer ID |
+| `MACOS_NOTARY_KEY_ID` | App Store Connect API Key ID |
+| `MACOS_NOTARY_KEY` | Base64-encoded `.p8` private key |
+| `HOMEBREW_TAP_DEPLOY_KEY` | Write-scoped SSH deploy key private key for `douwantech/homebrew-tap` |

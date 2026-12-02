@@ -299,7 +299,7 @@ func registerAll() {
 	})
 	reg(&command{
 		name: "check", group: "发布", one: "上传前让苹果校验一遍 .ipa，不上传（asc xcode validate）",
-		help: "# ship check <ipa>\n\n把 .ipa 交给苹果做上传前校验，底层 `asc xcode validate --ipa <ipa>`。只校验，不上传，不占构建号；通过了再去问老板要不要上传。鉴权走环境变量。",
+		help: "# ship check <ipa>\n\n把 .ipa 交给苹果做上传前校验，底层 `asc xcode validate --ipa <ipa>`。只校验，不上传，不占构建号；通过后再决定是否上传。鉴权走环境变量。",
 		run: func(a []string) int {
 			if len(a) < 1 {
 				jsonErr("用法: ship check <ipa>", "例：ship check build/App.ipa")
@@ -329,7 +329,7 @@ func registerAll() {
 	})
 	reg(&command{
 		name: "release", group: "发布", one: "上传并挂到 App Store 版本上，默认不送审（asc publish appstore）",
-		help: "# ship release <ipa> <version> [--submit --confirm]\n\n上传 .ipa，找到或新建这个版本，把构建挂上去，底层 `asc publish appstore --app <id> --ipa <ipa> --version <version>`。默认到此为止，不送审。要送审自己加 `--submit --confirm`：送审和之后的上架都要老板逐次同意，不要替老板加。加 --dry 只打印命令；`--dry-run` 透传给 asc，由它预览整个计划而不上传。",
+		help: "# ship release <ipa> <version> [--submit --confirm]\n\n上传 .ipa，找到或新建这个版本，把构建挂上去，底层 `asc publish appstore --app <id> --ipa <ipa> --version <version>`。默认到此为止，不送审。需要送审时显式加 `--submit --confirm`（高风险操作需逐次确认）。加 --dry 只打印命令；`--dry-run` 透传给 asc，由它预览整个计划而不上传。",
 		run: func(a []string) int {
 			if len(a) < 2 {
 				jsonErr("用法: ship release <ipa> <version>", "例：ship release build/App.ipa 1.2.3")
@@ -385,7 +385,7 @@ func index() string {
 	b.WriteString("  ship help <命令|all>   看某条/全部手册\n")
 	b.WriteString("  ship version\n\n")
 	b.WriteString("【退出码】0 成功；2 用法错误；其它非零=失败（asc 的退出码原样透出）。\n")
-	b.WriteString("【安装】brew install --cask douwantech/tap/ship  或  curl -fsSL https://raw.githubusercontent.com/douwantech/ship/main/install.sh | sh\n")
+	b.WriteString("【安装】brew install douwantech/tap/ship  或  curl -fsSL https://raw.githubusercontent.com/douwantech/ship/main/install.sh | sh\n")
 	return b.String()
 }
 

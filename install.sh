@@ -1,10 +1,6 @@
 #!/bin/sh
-# DouwanTech · ship 安装器。公开仓库，无需 token：
+# DouwanTech · ship installer (installs to ~/.local/bin without sudo):
 #   curl -fsSL https://raw.githubusercontent.com/douwantech/ship/main/install.sh | sh
-#
-# 为什么用 curl 而不是 Homebrew：Homebrew cask 会给二进制打上 quarantine/provenance，首次运行时
-# macOS Gatekeeper 要联网核对公证记录，网络受限的机器会卡住。curl 下载的二进制不带这些标记，
-# 直接能跑。装到 ~/.local/bin，不碰系统目录。
 set -eu
 
 REPO="douwantech/ship"
