@@ -12,7 +12,7 @@ ship doctor
 
 装到 `~/.local/bin`，无需 token。装完把 `~/.local/bin` 加进 PATH。
 
-> Homebrew 也可以（`brew install douwantech/banzi/ship`）。cask 装的文件带 quarantine 标记，首次运行时
+> Homebrew 也可以（`brew install douwantech/tap/ship`）。cask 装的文件带 quarantine 标记，首次运行时
 > Gatekeeper 要联网向苹果核对公证记录（命令行二进制没法把公证票据随文件带上）——**网络受限的机器
 > 首次运行仍可能卡住**，这种机器用上面的 curl 方式（curl 下载不带 quarantine，直接能跑）。
 > v0.2.0 及更早的版本没有签名，用 brew 装了跑不起来；之后的版本带 Developer ID 签名并经过公证。
@@ -31,7 +31,7 @@ ship doctor
 git tag vX.Y.Z && git push --tags
 ```
 tag 推上去后由 [`.github/workflows/release.yml`](.github/workflows/release.yml) 接手：测试 → GoReleaser 编译全架构 →
-用 Developer ID 证书给 macOS 二进制签名并提交苹果公证 → 建 GitHub Release → 更新 tap `douwantech/homebrew-banzi` 的 cask。
+用 Developer ID 证书给 macOS 二进制签名并提交苹果公证 → 建 GitHub Release → 更新 tap `douwantech/homebrew-tap` 的 cask。
 
 证书和密钥不进仓库，放在仓库的 `release` 环境里（Settings → Environments → release）。建议给这个环境设
 「只允许 `v*` tag 部署」和「需要批准」，这样只有发版任务读得到，每次发版有人点头。

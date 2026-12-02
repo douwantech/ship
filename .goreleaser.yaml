@@ -48,7 +48,7 @@ release:
     owner: douwantech
     name: banzi
 
-# 把 ship 的 cask 写进 tap 仓库 douwantech/homebrew-banzi → brew install douwantech/banzi/ship。
+# 把 ship 的 cask 写进 tap 仓库 douwantech/homebrew-tap → brew install douwantech/tap/ship。
 # 用 cask（不是 formula）：Homebrew 对预编译二进制走 cask。cask 装的文件带 quarantine 标记，
 # 所以 macOS 二进制必须签名 + 公证（见上面的 notarize），Gatekeeper 才放行。
 # 写 tap 用一把只能写 tap 仓库的部署密钥（HOMEBREW_TAP_DEPLOY_KEY，私钥路径或内容），走 git over SSH：
@@ -58,10 +58,10 @@ homebrew_casks:
     ids: [ship]
     repository:
       owner: douwantech
-      name: homebrew-banzi
+      name: homebrew-tap
       branch: main
       git:
-        url: "git@github.com:douwantech/homebrew-banzi.git"
+        url: "git@github.com:douwantech/homebrew-tap.git"
         private_key: "{{ .Env.HOMEBREW_TAP_DEPLOY_KEY }}"
     directory: Casks
     homepage: "https://github.com/douwantech/banzi"
